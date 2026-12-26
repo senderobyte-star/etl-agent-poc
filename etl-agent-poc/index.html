@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PoC ETL Estática — Flujo Spec → Contrato JSON → Artefactos → Validación</title>
+  <meta name="description" content="PoC 100% estática y sintética que demuestra el flujo documento funcional + muestras CSV -> contrato JSON -> artefactos ETL -> validación determinística en Python -> Git.">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Banner superior obligatorio -->
+  <div class="poc-banner" role="note">
+    <span class="poc-dot" aria-hidden="true"></span>
+    <span>PoC &bull; 100% Datos Sintéticos &bull; Sin API keys ni código productivo</span>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-block">
+        <p class="eyebrow">Ingeniería de Datos &bull; PoC Estática Sin Backend</p>
+        <h1 class="site-title">De especificación funcional a artefactos ETL validados</h1>
+        <p class="site-subtitle">
+          Caso sintético de carga diaria: <code>stg_clientes</code> + <code>stg_ventas</code> &rarr;
+          <code>dim_cliente</code> / <code>fact_ventas</code> con clave negocio
+          <code>id_cliente</code>, regla <code>tipo_cliente</code> y auditoría
+          <code>fecha_carga</code>.
+        </p>
+      </div>
+      <aside id="global-status-card" class="status-summary" aria-live="polite">
+        <div class="status-summary-title">Estado de validación</div>
+        <div class="status-summary-value">Cargando reporte...</div>
+        <div class="status-summary-meta">Fuente: ./artifacts/validation_report.json</div>
+      </aside>
+    </div>
+
+    <div class="container">
+      <ol class="flow-strip" aria-label="Flujo de trabajo de la PoC">
+        <li><span class="flow-num">1</span> Doc. funcional + CSV</li>
+        <li class="flow-sep" aria-hidden="true">&rarr;</li>
+        <li><span class="flow-num">2</span> Contrato JSON</li>
+        <li class="flow-sep" aria-hidden="true">&rarr;</li>
+        <li><span class="flow-num">3</span> Artefacto ETL</li>
+        <li class="flow-sep" aria-hidden="true">&rarr;</li>
+        <li><span class="flow-num">4</span> Validación Python</li>
+        <li class="flow-sep" aria-hidden="true">&rarr;</li>
+        <li><span class="flow-num">5</span> Git</li>
+      </ol>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Selector principal de motores ETL -->
+    <nav class="engine-tabs" role="tablist" aria-label="Herramientas ETL">
+      <button type="button" class="engine-tab is-active" role="tab" aria-selected="true" aria-controls="workspace-panel" data-engine="powercenter">
+        <span class="tab-label">Informatica PowerCenter</span>
+        <span class="tab-ext">.xml</span>
+      </button>
+      <button type="button" class="engine-tab" role="tab" aria-selected="false" aria-controls="workspace-panel" data-engine="ssis">
+        <span class="tab-label">Microsoft SSIS</span>
+        <span class="tab-ext">.dtsx</span>
+      </button>
+      <button type="button" class="engine-tab" role="tab" aria-selected="false" aria-controls="workspace-panel" data-engine="abinitio">
+        <span class="tab-label">Ab Initio</span>
+        <span class="tab-ext">.dml / .xfr</span>
+      </button>
+    </nav>
+
+    <section id="workspace-panel" class="workspace-panel" role="tabpanel" aria-live="polite">
+      <!-- Barra de pasos dentro de cada pestaña -->
+      <div class="steps-nav" role="tablist" aria-label="Pasos del flujo">
+        <button type="button" class="step-btn is-active" role="tab" aria-selected="true" data-step="1">
+          <span class="step-badge">Paso 1</span>
+          <span class="step-text">Input funcional + muestras CSV</span>
+        </button>
+        <button type="button" class="step-btn" role="tab" aria-selected="false" data-step="2">
+          <span class="step-badge">Paso 2</span>
+          <span class="step-text">Contrato JSON + patrón aplicado</span>
+        </button>
+        <button type="button" class="step-btn" role="tab" aria-selected="false" data-step="3">
+          <span class="step-badge">Paso 3</span>
+          <span class="step-text">Artefacto + validación real</span>
+        </button>
+      </div>
+
+      <!-- Mensaje de error si falta bundle.js -->
+      <div id="bundle-error" class="alert alert-fail" hidden>
+        <strong>No se encontró <code>./artifacts/bundle.js</code>.</strong>
+        Ejecutá <code>python scripts/validate_artifacts.py</code> para generar
+        <code>validation_report.json</code> y <code>bundle.js</code> antes de abrir esta página.
+      </div>
+
+      <!-- Paso 1: Input funcional + muestras CSV -->
+      <div class="step-view" data-step-view="1">
+        <div class="grid-two">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Documento funcional estructurado</h2>
+                <p class="card-meta">Origen: <code>./specs/doc_funcional.md</code></p>
+              </div>
+              <button type="button" class="btn btn-secondary" id="btn-copy-spec">Copiar spec</button>
+            </div>
+            <div id="spec-summary" class="spec-summary"></div>
+            <details class="raw-details">
+              <summary>Ver documento Markdown completo</summary>
+              <pre class="code-block code-plain" id="spec-raw"></pre>
+            </details>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Muestras sintéticas CSV</h2>
+                <p class="card-meta">Casos borde: espacios extra, nulos y tipos variados</p>
+              </div>
+              <div class="mini-toggle" role="group" aria-label="Seleccionar muestra CSV">
+                <button type="button" class="mini-btn is-active" data-csv="clientes">Clientes (10)</button>
+                <button type="button" class="mini-btn" data-csv="ventas">Ventas (15)</button>
+              </div>
+            </div>
+            <p class="csv-legend">
+              Las celdas marcadas como <span class="badge-edge">espacios</span> o
+              <span class="badge-null">NULL/vacío</span> representan casos borde reales de staging.
+            </p>
+            <div class="table-wrap" id="csv-table-wrap"></div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Paso 2: Contrato JSON + patrón aplicado -->
+      <div class="step-view" data-step-view="2" hidden>
+        <div class="pattern-banner" id="pattern-banner"></div>
+        <div class="alert alert-warn" id="honest-limit-banner"></div>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Contrato JSON intermedio</h2>
+              <p class="card-meta">Origen: <code>./contracts/etl_contract.json</code> &mdash; desacopla el documento funcional del artefacto final</p>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn btn-secondary" id="btn-copy-contract">Copiar JSON</button>
+              <button type="button" class="btn btn-secondary" id="btn-download-contract">Descargar .json</button>
+            </div>
+          </div>
+          <pre class="code-block" id="contract-code"></pre>
+        </article>
+      </div>
+
+      <!-- Paso 3: Artefacto + validación real -->
+      <div class="step-view" data-step-view="3" hidden>
+        <div class="artifact-layout">
+          <article class="card artifact-card">
+            <div class="card-header artifact-header">
+              <div>
+                <h2 class="card-title" id="artifact-title">Artefacto generado</h2>
+                <p class="card-meta">Ruta relativa: <code id="artifact-path">./artifacts/</code></p>
+              </div>
+              <div class="artifact-actions">
+                <div class="mini-toggle" id="abinitio-file-toggle" role="group" aria-label="Archivo Ab Initio" hidden>
+                  <button type="button" class="mini-btn is-active" data-abi="abinitio_dml">clientes.dml</button>
+                  <button type="button" class="mini-btn" data-abi="abinitio_xfr">clientes.xfr</button>
+                </div>
+                <div class="btn-group">
+                  <button type="button" class="btn btn-secondary" id="btn-copy-artifact">Copiar</button>
+                  <button type="button" class="btn btn-primary" id="btn-download-artifact">Descargar archivo</button>
+                </div>
+              </div>
+            </div>
+            <div class="inline-notice" id="artifact-notice"></div>
+            <pre class="code-block" id="artifact-code"></pre>
+          </article>
+
+          <aside class="card checklist-card" aria-label="Checklist de validación determinística">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Checklist de validación</h2>
+                <p class="card-meta">Datos reales de <code>./artifacts/validation_report.json</code></p>
+              </div>
+            </div>
+            <div id="checklist-summary" class="checklist-summary"></div>
+            <ul id="checklist-items" class="checklist-items"></ul>
+            <p class="checklist-foot" id="checklist-meta"></p>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-note">
+        <strong>PoC ETL Estática</strong> &bull; Todo el código y datos son sintéticos.
+        Compatible con apertura local (<code>file://</code>), GitHub Pages y Vercel.
+      </div>
+      <div class="footer-links" id="footer-links" aria-label="Enlaces externos"></div>
+    </div>
+  </footer>
+
+  <!-- Toast de confirmación (copiar / descargar) -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Datos embebidos generados por scripts/validate_artifacts.py (sin CORS en file://) -->
+  <script src="./artifacts/bundle.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

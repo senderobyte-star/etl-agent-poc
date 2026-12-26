@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Plantilla base XML para Microsoft SSIS (PackageFormatVersion 8).
+  ADVERTENCIA: Plantilla sintética para versionar en Git y validar posteriormente en Visual Studio / SSDT.
+  No contiene credenciales, servidores reales ni datos de terceros.
+  Contrato origen: ./contracts/etl_contract.json
+  Flujo: stg_clientes + stg_ventas -> dim_cliente / fact_ventas
+-->
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="12/26/2026 12:00:00 PM"
+  DTS:CreatorName="poc_sintetico"
+  DTS:Description="Plantilla base parametrizada: carga diaria clientes y ventas (validar en SSDT/Visual Studio)"
+  DTS:DTSID="{11111111-1111-4111-8111-100000000001}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:ObjectName="pkg_carga_clientes_ventas_demo"
+  DTS:PackageFormatVersion="8"
+  DTS:VersionMajor="1"
+  DTS:VersionMinor="0">
+
+  <DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:Property DTS:Name="EntornoValidacion">SSDT / Visual Studio (PoC sintética en Git)</DTS:Property>
+
+  <!-- Connection Managers sintéticos (sin credenciales ni secretos) -->
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[CM_OLEDB_DW_Sintetico]"
+      DTS:CreationName="OLEDB"
+      DTS:Description="Conexión sintética de demostración al Data Warehouse ficticio"
+      DTS:DTSID="{11111111-1111-4111-8111-100000000002}"
+      DTS:ObjectName="CM_OLEDB_DW_Sintetico">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectionString="Data Source=srv-dw-sintetico.local;Initial Catalog=dw_demo_sintetico;Provider=SQLNCLI11.1;Integrated Security=SSPI;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+
+  <!-- Parámetros y variables de control -->
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{11111111-1111-4111-8111-100000000003}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="p_fecha_carga">
+      <DTS:VariableValue DTS:DataType="8">2026-12-26</DTS:VariableValue>
+    </DTS:Variable>
+
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{11111111-1111-4111-8111-100000000004}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="p_entorno">
+      <DTS:VariableValue DTS:DataType="8">DESA</DTS:VariableValue>
+    </DTS:Variable>
+
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{11111111-1111-4111-8111-100000000005}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="v_lote_id">
+      <DTS:VariableValue DTS:DataType="8">LOTE-DEMO-20261226</DTS:VariableValue>
+    </DTS:Variable>
+
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{11111111-1111-4111-8111-100000000006}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="v_filas_clientes">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:DTSID="{11111111-1111-4111-8111-100000000007}"
+      DTS:IncludeInDebugDump="6789"
+      DTS:Namespace="User"
+      DTS:ObjectName="v_filas_ventas">
+      <DTS:VariableValue DTS:DataType="3">0</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+
+  <!-- Flujo de control -->
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\SEQ_Carga_Clientes_Ventas"
+      DTS:CreationName="STOCK:SEQUENCE"
+      DTS:Description="Contenedor secuencial de carga diaria clientes y ventas"
+      DTS:DTSID="{11111111-1111-4111-8111-100000000008}"
+      DTS:ExecutableType="STOCK:SEQUENCE"
+      DTS:ObjectName="SEQ_Carga_Clientes_Ventas">
+
+      <DTS:Executables>
+        <!-- Tarea 1: Dimensión clientes -->
+        <DTS:Executable
+          DTS:refId="Package\SEQ_Carga_Clientes_Ventas\DFT_Cargar_Dim_Cliente"
+          DTS:CreationName="Microsoft.Pipeline"
+          DTS:Description="Limpieza de espacios/nulos, clasificación de tipo_cliente y fecha_carga en dim_cliente"
+          DTS:DTSID="{11111111-1111-4111-8111-100000000009}"
+          DTS:ExecutableType="Microsoft.Pipeline"
+          DTS:ObjectName="DFT_Cargar_Dim_Cliente">
+          <DTS:Property DTS:Name="Origen">stg_clientes</DTS:Property>
+          <DTS:Property DTS:Name="Destino">dim_cliente</DTS:Property>
+          <DTS:Property DTS:Name="ClaveNegocio">id_cliente</DTS:Property>
+          <DTS:Property DTS:Name="Expresion_id_cliente">UPPER(TRIM(id_cliente))</DTS:Property>
+          <DTS:Property DTS:Name="Expresion_tipo_cliente">UPPER(TRIM(segmento_raw)) == "EMP" || UPPER(TRIM(segmento_raw)) == "EMPRESA" || UPPER(TRIM(segmento_raw)) == "CORP" ? "CORPORATIVO" : UPPER(TRIM(segmento_raw)) == "PYME" ? "PYME" : UPPER(TRIM(segmento_raw)) == "IND" || UPPER(TRIM(segmento_raw)) == "INDIVIDUAL" ? "MINORISTA" : UPPER(TRIM(segmento_raw)) == "VIP" ? "PREFERENCIAL" : "NO_CLASIFICADO"</DTS:Property>
+          <DTS:Property DTS:Name="Expresion_fecha_carga">@[$User::p_fecha_carga]</DTS:Property>
+          <DTS:Property DTS:Name="ReglaNulos">razon_social nula -> "SIN INFORMACION"; pais nulo -> "NO_INFORMADO"; email vacio -> NULL</DTS:Property>
+        </DTS:Executable>
+
+        <!-- Tarea 2: Tabla de hechos ventas -->
+        <DTS:Executable
+          DTS:refId="Package\SEQ_Carga_Clientes_Ventas\DFT_Cargar_Fact_Ventas"
+          DTS:CreationName="Microsoft.Pipeline"
+          DTS:Description="Normalización de id_cliente, cálculo de monto_total y asignación de fecha_carga en fact_ventas"
+          DTS:DTSID="{11111111-1111-4111-8111-100000000010}"
+          DTS:ExecutableType="Microsoft.Pipeline"
+          DTS:ObjectName="DFT_Cargar_Fact_Ventas">
+          <DTS:Property DTS:Name="Origen">stg_ventas</DTS:Property>
+          <DTS:Property DTS:Name="Destino">fact_ventas</DTS:Property>
+          <DTS:Property DTS:Name="ClaveNegocio">id_venta</DTS:Property>
+          <DTS:Property DTS:Name="LookupReferencia">dim_cliente.id_cliente</DTS:Property>
+          <DTS:Property DTS:Name="Expresion_id_cliente">UPPER(TRIM(id_cliente))</DTS:Property>
+          <DTS:Property DTS:Name="Expresion_monto_total">(ISNULL(cantidad) ? 0 : cantidad) * (ISNULL(monto_unitario) ? 0.00 : monto_unitario)</DTS:Property>
+          <DTS:Property DTS:Name="Expresion_fecha_carga">@[$User::p_fecha_carga]</DTS:Property>
+        </DTS:Executable>
+
+        <!-- Tarea 3: Auditoría de lote -->
+        <DTS:Executable
+          DTS:refId="Package\SEQ_Carga_Clientes_Ventas\SQL_Auditoria_Lote"
+          DTS:CreationName="Microsoft.ExecuteSQLTask"
+          DTS:Description="Registro de auditoría de lote con fecha_carga y conteos de filas"
+          DTS:DTSID="{11111111-1111-4111-8111-100000000011}"
+          DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+          DTS:ObjectName="SQL_Auditoria_Lote">
+          <DTS:Property DTS:Name="ConnectionName">CM_OLEDB_DW_Sintetico</DTS:Property>
+          <DTS:Property DTS:Name="SqlStatementSource">INSERT INTO ctl_auditoria_etl (lote_id, entorno, fecha_carga, filas_clientes, filas_ventas, estado) VALUES (?, ?, ?, ?, ?, 'OK');</DTS:Property>
+        </DTS:Executable>
+      </DTS:Executables>
+
+      <!-- Restricciones de precedencia -->
+      <DTS:PrecedenceConstraints>
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\SEQ_Carga_Clientes_Ventas.PrecedenceConstraints[PC_Dim_a_Fact]"
+          DTS:CreationName=""
+          DTS:DTSID="{11111111-1111-4111-8111-100000000012}"
+          DTS:From="Package\SEQ_Carga_Clientes_Ventas\DFT_Cargar_Dim_Cliente"
+          DTS:LogicalAnd="True"
+          DTS:ObjectName="PC_Dim_a_Fact"
+          DTS:To="Package\SEQ_Carga_Clientes_Ventas\DFT_Cargar_Fact_Ventas" />
+
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\SEQ_Carga_Clientes_Ventas.PrecedenceConstraints[PC_Fact_a_Auditoria]"
+          DTS:CreationName=""
+          DTS:DTSID="{11111111-1111-4111-8111-100000000013}"
+          DTS:From="Package\SEQ_Carga_Clientes_Ventas\DFT_Cargar_Fact_Ventas"
+          DTS:LogicalAnd="True"
+          DTS:ObjectName="PC_Fact_a_Auditoria"
+          DTS:To="Package\SEQ_Carga_Clientes_Ventas\SQL_Auditoria_Lote" />
+      </DTS:PrecedenceConstraints>
+    </DTS:Executable>
+  </DTS:Executables>
+</DTS:Executable>
