@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PoC ETL Estática — Documento funcional a artefactos validados</title>
+  <meta name="description" content="PoC 100% estática y sintética: carga de documento funcional (.docx / .pdf), revisión de Markdown con preguntas de validación y ejecución comparativa en PowerCenter, SSIS y Ab Initio.">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Franja superior compacta -->
+  <div class="topbar">
+    <div class="container topbar-inner">
+      <div class="topbar-notice">
+        PoC &bull; 100% Datos Sintéticos &bull; Sin API keys ni código productivo
+      </div>
+      <div id="global-status-pill" class="topbar-status" aria-live="polite">
+        Cargando reporte...
+      </div>
+    </div>
+  </div>
+
+  <!-- Cabecera sobria de herramienta técnica -->
+  <header class="site-header">
+    <div class="container header-row">
+      <div>
+        <h1 class="site-title">Pipeline ETL desde documento funcional</h1>
+        <p class="site-desc">
+          Flujo local reproducible: <code>.docx</code> / <code>.pdf</code> &rarr;
+          revisión Markdown y preguntas &rarr; contrato JSON &rarr;
+          <code>dim_cliente</code> / <code>fact_ventas</code> en 3 motores validados.
+        </p>
+      </div>
+      <div class="header-meta">
+        <span class="meta-label">Dominio sintético</span>
+        <span class="meta-val">stg_clientes + stg_ventas</span>
+      </div>
+    </div>
+
+    <!-- Navegación global de 3 pasos -->
+    <nav class="container stepper" role="tablist" aria-label="Etapas del flujo ETL">
+      <button type="button" class="stepper-tab is-active" role="tab" aria-selected="true" data-stage="1">
+        <span class="stepper-num">01</span>
+        <span class="stepper-info">
+          <span class="stepper-title">Subir documento</span>
+          <span class="stepper-sub">Word (.docx) o PDF</span>
+        </span>
+      </button>
+      <button type="button" class="stepper-tab" role="tab" aria-selected="false" data-stage="2">
+        <span class="stepper-num">02</span>
+        <span class="stepper-info">
+          <span class="stepper-title">Verificar Markdown</span>
+          <span class="stepper-sub">Edición y preguntas</span>
+        </span>
+      </button>
+      <button type="button" class="stepper-tab" role="tab" aria-selected="false" data-stage="3">
+        <span class="stepper-num">03</span>
+        <span class="stepper-info">
+          <span class="stepper-title">Ejecutar motores</span>
+          <span class="stepper-sub">PowerCenter, SSIS, Ab Initio</span>
+        </span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="container main-content">
+    <div id="bundle-error" class="notice notice-fail" hidden>
+      <strong>No se encontró <code>./artifacts/bundle.js</code>.</strong>
+      Ejecutá <code>python scripts/validate_artifacts.py</code> para regenerar
+      <code>validation_report.json</code> y <code>bundle.js</code>.
+    </div>
+
+    <!-- ===================== PASO 1: SUBIR DOCUMENTO ===================== -->
+    <section class="stage-panel" data-stage-panel="1" role="tabpanel">
+      <div class="split-upload">
+        <!-- Dropzone -->
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Cargar especificación funcional</h2>
+            <span class="panel-path">Procesamiento 100% local en navegador</span>
+          </div>
+          <label id="dropzone" class="dropzone" for="file-input">
+            <input id="file-input" class="sr-only" type="file" accept=".docx,.pdf,.md,.txt">
+            <span class="dropzone-title">Arrastrá un archivo acá o hacé clic para elegir</span>
+            <span class="dropzone-meta">Formatos admitidos: <code>.docx</code>, <code>.pdf</code>, <code>.md</code>, <code>.txt</code></span>
+            <span class="dropzone-hint">Ningún archivo sale de tu equipo. No hay backend ni API keys.</span>
+          </label>
+          <div id="upload-status" class="upload-status" hidden></div>
+        </div>
+
+        <!-- Documentos sintéticos de ejemplo -->
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Documentos sintéticos de prueba</h2>
+            <span class="panel-path">./specs/</span>
+          </div>
+          <p class="panel-note">
+            Archivos estándar reales generados con Python <code>stdlib</code> (sin datos reales ni credenciales).
+            Podés descargarlos para inspeccionarlos en Word/lector PDF o cargarlos directo en el flujo.
+          </p>
+          <div class="sample-list">
+            <div class="sample-row">
+              <div>
+                <div class="sample-name">doc_funcional_demo.docx</div>
+                <div class="sample-desc">Especificación Word OpenXML &bull; lectura real client-side</div>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary" id="btn-dl-docx">Descargar</button>
+                <button type="button" class="btn btn-primary" id="btn-load-docx">Cargar .docx</button>
+              </div>
+            </div>
+            <div class="sample-row">
+              <div>
+                <div class="sample-name">doc_funcional_demo.pdf</div>
+                <div class="sample-desc">Especificación PDF 1.4 &bull; texto seleccionable</div>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary" id="btn-dl-pdf">Descargar</button>
+                <button type="button" class="btn btn-primary" id="btn-load-pdf">Cargar .pdf</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Muestras CSV de entrada -->
+      <section class="panel panel-spaced">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Muestras sintéticas de staging</h2>
+            <span class="panel-path">./specs/muestra_clientes.csv &bull; ./specs/muestra_ventas.csv</span>
+          </div>
+          <div class="seg-toggle" role="group" aria-label="Seleccionar muestra CSV">
+            <button type="button" class="seg-btn is-active" data-csv="clientes">Clientes (10)</button>
+            <button type="button" class="seg-btn" data-csv="ventas">Ventas (15)</button>
+          </div>
+        </div>
+        <p class="csv-legend">
+          Casos borde marcados:
+          <span class="tag-inline tag-edge">espacios</span> (espacios extra o dobles) y
+          <span class="tag-inline tag-null">&lt;vacío&gt;</span> (nulo/vacío).
+        </p>
+        <div class="table-wrap" id="csv-table-wrap"></div>
+      </section>
+    </section>
+
+    <!-- ===================== PASO 2: VERIFICAR MARKDOWN + PREGUNTAS ===================== -->
+    <section class="stage-panel" data-stage-panel="2" role="tabpanel" hidden>
+      <div id="extraction-banner" class="notice"></div>
+
+      <div class="split-review">
+        <!-- Editor Markdown editable -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Markdown estructurado</h2>
+              <span class="panel-path" id="md-stats">0 líneas &bull; editable antes de ejecutar</span>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" id="btn-reset-md">Restaurar base</button>
+              <button type="button" class="btn btn-secondary" id="btn-copy-md">Copiar .md</button>
+            </div>
+          </div>
+          <textarea id="md-editor" class="md-editor" spellcheck="false" aria-label="Editor de especificación Markdown"></textarea>
+        </div>
+
+        <!-- Preguntas de validación -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Preguntas de confirmación</h2>
+              <span class="panel-path">Gate de revisión antes de generar ETL</span>
+            </div>
+          </div>
+
+          <form id="review-form" class="questions-form">
+            <fieldset class="q-group">
+              <legend>1. ¿Qué hacer con <code>segmento_raw</code> vacío o desconocido en <code>tipo_cliente</code>?</legend>
+              <label class="q-opt">
+                <input type="radio" name="q_segmento" value="NO_CLASIFICADO" checked>
+                <span>Asignar <code>NO_CLASIFICADO</code> <em class="opt-tag">base validada</em></span>
+              </label>
+              <label class="q-opt">
+                <input type="radio" name="q_segmento" value="MANTENER_NULL">
+                <span>Mantener <code>NULL</code></span>
+              </label>
+              <label class="q-opt">
+                <input type="radio" name="q_segmento" value="RECHAZAR">
+                <span>Rechazar registro a tabla de errores</span>
+              </label>
+            </fieldset>
+
+            <fieldset class="q-group">
+              <legend>2. ¿Cómo tratar <code>monto_unitario</code> vacío en ventas <code>PENDIENTE</code> (<code>VTA-1009</code>)?</legend>
+              <label class="q-opt">
+                <input type="radio" name="q_monto" value="IMPUTAR_CERO_WARN" checked>
+                <span>Imputar <code>0.00</code> + advertencia <code>QC-04</code> <em class="opt-tag">base validada</em></span>
+              </label>
+              <label class="q-opt">
+                <input type="radio" name="q_monto" value="CUARENTENA">
+                <span>Enviar a cuarentena</span>
+              </label>
+              <label class="q-opt">
+                <input type="radio" name="q_monto" value="MANTENER_NULL">
+                <span>Mantener <code>NULL</code></span>
+              </label>
+            </fieldset>
+
+            <fieldset class="q-group">
+              <legend>3. ¿Qué tipo/formato usar para <code>fecha_carga</code>?</legend>
+              <label class="q-opt">
+                <input type="radio" name="q_fecha" value="DATE_YYYY_MM_DD" checked>
+                <span><code>DATE (YYYY-MM-DD)</code> desde <code>p_fecha_carga</code> <em class="opt-tag">base validada</em></span>
+              </label>
+              <label class="q-opt">
+                <input type="radio" name="q_fecha" value="TIMESTAMP_UTC">
+                <span><code>TIMESTAMP UTC</code> de ejecución</span>
+              </label>
+            </fieldset>
+
+            <fieldset class="q-group">
+              <legend>4. ¿Regla de limpieza para la clave de negocio <code>id_cliente</code>?</legend>
+              <label class="q-opt">
+                <input type="radio" name="q_clave" value="TRIM_UPPER" checked>
+                <span><code>TRIM + UPPER</code> obligatorio <em class="opt-tag">base validada</em></span>
+              </label>
+              <label class="q-opt">
+                <input type="radio" name="q_clave" value="SOLO_TRIM">
+                <span>Solo <code>TRIM</code> (respetar mayúsculas/minúsculas)</span>
+              </label>
+            </fieldset>
+
+            <label class="security-check">
+              <input type="checkbox" id="q_seguridad">
+              <span><strong>Confirmación obligatoria:</strong> este documento es sintético y no contiene datos personales, reales ni credenciales.</span>
+            </label>
+
+            <p id="review-hint" class="inline-hint" hidden>
+              Marcá la confirmación de seguridad para habilitar la ejecución.
+            </p>
+
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" data-goto-stage="1">&larr; Volver</button>
+              <button type="button" class="btn btn-primary" id="btn-run-engines">Ejecutar en los 3 motores &rarr;</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Vista previa viva del contrato JSON -->
+      <details class="panel panel-spaced contract-details">
+        <summary class="details-summary">
+          <span>Ver contrato JSON intermedio generado (<code>./contracts/etl_contract.json</code>)</span>
+          <span class="details-note" id="contract-diff-badge">Sin desvíos respecto al contrato base</span>
+        </summary>
+        <div class="details-body">
+          <div class="btn-row details-actions">
+            <button type="button" class="btn btn-secondary" id="btn-copy-contract">Copiar JSON</button>
+            <button type="button" class="btn btn-secondary" id="btn-download-contract">Descargar .json</button>
+          </div>
+          <pre class="code-block" id="contract-preview"></pre>
+        </div>
+      </details>
+    </section>
+
+    <!-- ===================== PASO 3: EJECUTAR Y COMPARAR MOTORES ===================== -->
+    <section class="stage-panel" data-stage-panel="3" role="tabpanel" hidden>
+      <!-- Log de ejecución determinística -->
+      <div class="panel run-panel">
+        <div class="panel-head run-head">
+          <div>
+            <h2 class="panel-title">Ejecución determinística local</h2>
+            <span class="panel-path" id="run-meta">Sin API keys &bull; lee artefactos y reporte reales de ./artifacts/</span>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" data-goto-stage="2">&larr; Ajustar revisión</button>
+            <button type="button" class="btn btn-primary" id="btn-rerun">Volver a ejecutar</button>
+          </div>
+        </div>
+        <div id="run-log" class="run-log" aria-live="polite"></div>
+      </div>
+
+      <div id="drift-notice" class="notice notice-warn" hidden></div>
+
+      <!-- Matriz comparativa de los 3 motores -->
+      <div class="panel panel-spaced">
+        <div class="panel-head">
+          <h2 class="panel-title">Comparativa de motores probados</h2>
+          <span class="panel-path">Hacé clic en una fila para inspeccionar el artefacto</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table matrix-table">
+            <thead>
+              <tr>
+                <th>Motor / modelo</th>
+                <th>Artefacto(s)</th>
+                <th>Validación real</th>
+                <th>Límite honesto</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Selector de motor + inspector de código y checklist real -->
+      <div class="engine-bar" role="tablist" aria-label="Inspeccionar artefacto por motor">
+        <button type="button" class="engine-tab is-active" role="tab" aria-selected="true" data-engine="powercenter">
+          Informatica PowerCenter <span class="tab-ext">.xml</span>
+        </button>
+        <button type="button" class="engine-tab" role="tab" aria-selected="false" data-engine="ssis">
+          Microsoft SSIS <span class="tab-ext">.dtsx</span>
+        </button>
+        <button type="button" class="engine-tab" role="tab" aria-selected="false" data-engine="abinitio">
+          Ab Initio <span class="tab-ext">.dml / .xfr</span>
+        </button>
+      </div>
+
+      <div class="split-artifact">
+        <div class="panel">
+          <div class="panel-head artifact-head">
+            <div>
+              <h3 class="panel-title" id="artifact-title">powercenter_demo.xml</h3>
+              <span class="panel-path" id="artifact-path">./artifacts/powercenter_demo.xml</span>
+            </div>
+            <div class="artifact-tools">
+              <div class="seg-toggle" id="abinitio-file-toggle" role="group" aria-label="Seleccionar archivo Ab Initio" hidden>
+                <button type="button" class="seg-btn is-active" data-abi="abinitio_dml">clientes.dml</button>
+                <button type="button" class="seg-btn" data-abi="abinitio_xfr">clientes.xfr</button>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary" id="btn-copy-artifact">Copiar</button>
+                <button type="button" class="btn btn-primary" id="btn-download-artifact">Descargar</button>
+              </div>
+            </div>
+          </div>
+          <div id="artifact-limit" class="artifact-limit"></div>
+          <pre class="code-block" id="artifact-code"></pre>
+        </div>
+
+        <aside class="panel" aria-label="Checklist de validación determinística">
+          <div class="panel-head">
+            <div>
+              <h3 class="panel-title">Checklist real</h3>
+              <span class="panel-path">./artifacts/validation_report.json</span>
+            </div>
+          </div>
+          <div id="checklist-summary" class="checklist-counts"></div>
+          <ul id="checklist-items" class="checklist-list"></ul>
+          <p id="checklist-meta" class="checklist-meta"></p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span class="footer-copy">
+        PoC ETL Estática &bull; Solo datos sintéticos &bull; Compatible con <code>file://</code>, GitHub Pages y Vercel
+      </span>
+      <div id="footer-links" class="footer-links"></div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Datos embebidos generados por scripts/validate_artifacts.py (compatible con file:// sin CORS) -->
+  <script src="./artifacts/bundle.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+%PDF-1.4
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [ 5 0 R ] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 4587 >>
+stream
+BT /F2 15 Tf 50 788 Td (Especificación Funcional: Carga Diaria de Clientes y Ventas) Tj ET
+0.6 w 0.25 0.3 0.38 RG 50 781 m 545 781 l S
+BT /F2 9 Tf 50 764 Td (PoC sintética v1.0  |  Sin datos reales ni credenciales  |  Lote base: 2026-12-26) Tj ET
+BT /F2 11 Tf 50 733 Td (1. Resumen y objetivo) Tj ET
+BT /F1 9 Tf 50 717 Td (Documento 100% sintético y parametrizado. No contiene datos reales, personales ni de) Tj ET
+BT /F1 9 Tf 50 704 Td (  terceros.) Tj ET
+BT /F1 9 Tf 50 691 Td (Proceso: carga_diaria_clientes_ventas) Tj ET
+BT /F1 9 Tf 50 678 Td (Frecuencia: Diaria \(batch incremental por fecha de lote\)) Tj ET
+BT /F1 9 Tf 50 665 Td (Flujo lógico: stg_clientes + stg_ventas -> dim_cliente / fact_ventas) Tj ET
+BT /F1 9 Tf 50 652 Td (Clave de negocio: id_cliente | Columna de auditoría obligatoria: fecha_carga) Tj ET
+BT /F2 11 Tf 50 631 Td (2. Parámetros de ejecución) Tj ET
+BT /F1 9 Tf 50 615 Td (p_fecha_carga \(date YYYY-MM-DD, ejemplo: 2026-12-26\): fecha lógica del lote ETL asignada) Tj ET
+BT /F1 9 Tf 50 602 Td (  a fecha_carga.) Tj ET
+BT /F1 9 Tf 50 589 Td (p_entorno \(string, ejemplo: DESA\): entorno de ejecución \(DESA, TEST, PROD\).) Tj ET
+BT /F1 9 Tf 50 576 Td (p_fuente_clientes \(string, ejemplo: stg_clientes\): tabla/archivo origen de clientes.) Tj ET
+BT /F1 9 Tf 50 563 Td (p_fuente_ventas \(string, ejemplo: stg_ventas\): tabla/archivo origen de ventas.) Tj ET
+BT /F2 11 Tf 50 542 Td (3. Entidades origen \(staging\)) Tj ET
+BT /F1 9 Tf 50 526 Td (stg_clientes \(muestra_clientes.csv, 10 filas\): id_cliente, razon_social, segmento_raw,) Tj ET
+BT /F1 9 Tf 50 513 Td (  pais, email_contacto, fecha_alta, activo.) Tj ET
+BT /F1 9 Tf 50 500 Td (Casos borde en clientes: espacios extra al inicio/fin y dobles internos, minúsculas en) Tj ET
+BT /F1 9 Tf 50 487 Td (  id_cliente y segmento_raw, valores vacíos/nulos y segmento desconocido.) Tj ET
+BT /F1 9 Tf 50 474 Td (stg_ventas \(muestra_ventas.csv, 15 filas\): id_venta, id_cliente, fecha_venta,) Tj ET
+BT /F1 9 Tf 50 461 Td (  producto_codigo, cantidad, monto_unitario, moneda, estado.) Tj ET
+BT /F1 9 Tf 50 448 Td (Casos borde en ventas: espacios y minúsculas en id_cliente, monedas ARS/USD, estados) Tj ET
+BT /F1 9 Tf 50 435 Td (  CONFIRMADA/PENDIENTE/ANULADA y venta VTA-1009 con monto_unitario vacío.) Tj ET
+BT /F2 11 Tf 50 414 Td (4. Entidades destino \(Data Warehouse\)) Tj ET
+BT /F1 9 Tf 50 398 Td (dim_cliente: id_cliente = UPPER\(TRIM\(id_cliente\)\); razon_social sin espacios dobles) Tj ET
+BT /F1 9 Tf 50 385 Td (  \(nulo -> 'SIN INFORMACION'\); tipo_cliente derivado; pais = UPPER\(TRIM\(COALESCE\(pais,) Tj ET
+BT /F1 9 Tf 50 372 Td (  'NO_INFORMADO'\)\)\); email_contacto en minúsculas \(vacío -> NULL\); fecha_alta validada;) Tj ET
+BT /F1 9 Tf 50 359 Td (  es_activo \(S->1, otro->0\); fecha_carga = p_fecha_carga.) Tj ET
+BT /F1 9 Tf 50 346 Td (fact_ventas: id_venta y id_cliente normalizados; fecha_venta; producto_codigo en) Tj ET
+BT /F1 9 Tf 50 333 Td (  mayúsculas; cantidad \(nulo -> 0\); monto_unitario \(nulo -> 0.00 con advertencia\);) Tj ET
+BT /F1 9 Tf 50 320 Td (  monto_total = cantidad * monto_unitario; moneda y estado en mayúsculas; fecha_carga =) Tj ET
+BT /F1 9 Tf 50 307 Td (  p_fecha_carga.) Tj ET
+BT /F2 11 Tf 50 286 Td (5. Regla de negocio: tipo_cliente) Tj ET
+BT /F1 9 Tf 50 270 Td (Evaluación sobre segmento_norm = UPPER\(TRIM\(segmento_raw\)\):) Tj ET
+BT /F1 9 Tf 50 257 Td (- EMP, EMPRESA, CORP -> CORPORATIVO) Tj ET
+BT /F1 9 Tf 50 244 Td (- PYME -> PYME) Tj ET
+BT /F1 9 Tf 50 231 Td (- IND, INDIVIDUAL -> MINORISTA) Tj ET
+BT /F1 9 Tf 50 218 Td (- VIP -> PREFERENCIAL) Tj ET
+BT /F1 9 Tf 50 205 Td (- NULL, vacío o cualquier otro valor -> NO_CLASIFICADO) Tj ET
+BT /F2 11 Tf 50 184 Td (6. Reglas de calidad y auditoría) Tj ET
+BT /F1 9 Tf 50 168 Td (QC-01: id_cliente normalizado no puede quedar nulo ni vacío.) Tj ET
+BT /F1 9 Tf 50 155 Td (QC-02: fecha_carga obligatoria e igual a p_fecha_carga en dim_cliente y fact_ventas.) Tj ET
+BT /F1 9 Tf 50 142 Td (QC-03: integridad referencial lógica de id_cliente entre stg_ventas y stg_clientes.) Tj ET
+BT /F1 9 Tf 50 129 Td (QC-04: emitir advertencia si monto_unitario llega nulo o vacío en stg_ventas \(no) Tj ET
+BT /F1 9 Tf 50 116 Td (  descartar silenciosamente\).) Tj ET
+BT /F1 9 Tf 50 103 Td (Nota de honestidad técnica: validar PowerCenter contra powrmart.dtd en producción, SSIS) Tj ET
+BT /F1 9 Tf 50 90 Td (  en Visual Studio/SSDT y usar solo texto plano .dml/.xfr para Ab Initio \(.mp y EME son) Tj ET
+BT /F1 9 Tf 50 77 Td (  propietarios\).) Tj ET
+BT /F1 8 Tf 50 32 Td (PoC ETL Estática \(100% sintético\) — Página 1 de 1) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000123 00000 n 
+0000000220 00000 n 
+0000000322 00000 n 
+0000000458 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+5096
+%%EOF
