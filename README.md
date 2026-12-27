@@ -72,8 +72,8 @@ Para previsualizar en navegador:
 Editá `APP_CONFIG` al inicio de `app.js`:
 ```js
 const APP_CONFIG = {
-  linkedinUrl: "[https://www.linkedin.com/in/marcos-sucre-tech](https://www.linkedin.com/in/marcos-sucre-tech)",
-  websiteUrl: "[https://senderobyte.vercel.app](https://senderobyte.vercel.app)",
+[![LinkedIn](https://img.shields.io/badge/in-LinkedIn-1f2937?style=flat-square&labelColor=0A66C2)](https://www.linkedin.com/in/marcos-sucre-tech)
+[![Web](https://img.shields.io/badge/Web-SenderoByte-1f2937?style=flat-square&labelColor=0f766e)](https://www.senderobyte.com/marc)
   githubRepoUrl: "", // Si está vacío, el enlace de GitHub se oculta automáticamente.
 };
 ```
