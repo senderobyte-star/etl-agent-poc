@@ -1,6 +1,10 @@
-# PoC ETL Estática — De documento funcional a artefactos validados
+# PoC ETL — De documento funcional a artefactos validados
 
-> **PoC &bull; 100% Datos Sintéticos &bull; Sin API keys ni código productivo**
+> **PoC • 100% Datos Sintéticos • Sin API keys ni código productivo**
+
+**Demo en vivo:** [https://etl-agent-poc-ruo6.vercel.app/](https://etl-agent-poc-ruo6.vercel.app/)
+
+![Flujo PoC ETL en 3 pasos](./assets/demo_etl_poc.gif)
 
 Aplicación web **100% estática** (sin backend, sin base de datos, sin build step y sin CDNs externos) que demuestra un flujo realista de Ingeniería de Datos en 3 etapas:
 
@@ -25,6 +29,8 @@ Aplicación web **100% estática** (sin backend, sin base de datos, sin build st
 .
 ├── GEMINI.md                          # Reglas del proyecto (espejadas en .github/copilot-instructions.md)
 ├── .github/copilot-instructions.md    # Mismas reglas espejadas
+├── assets/
+│   └── demo_etl_poc.gif               # GIF animado del flujo en 3 pasos (sin audio)
 ├── specs/
 │   ├── doc_funcional.md               # Especificación base en Markdown
 │   ├── doc_funcional_demo.docx        # Documento Word OpenXML sintético (generado con Python stdlib)
@@ -66,8 +72,8 @@ Para previsualizar en navegador:
 Editá `APP_CONFIG` al inicio de `app.js`:
 ```js
 const APP_CONFIG = {
-  linkedinUrl: "https://www.linkedin.com/in/marcos-sucre-tech",
-  websiteUrl: "https://senderobyte.vercel.app",
+  linkedinUrl: "[https://www.linkedin.com/in/marcos-sucre-tech](https://www.linkedin.com/in/marcos-sucre-tech)",
+  websiteUrl: "[https://senderobyte.vercel.app](https://senderobyte.vercel.app)",
   githubRepoUrl: "", // Si está vacío, el enlace de GitHub se oculta automáticamente.
 };
 ```
