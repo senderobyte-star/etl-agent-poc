@@ -4,7 +4,7 @@
 
 **Demo en vivo:** [https://etl-agent-poc-ruo6.vercel.app/](https://etl-agent-poc-ruo6.vercel.app/)
 
-![Flujo PoC ETL en 3 pasos](./assets/demo_etl_poc.gif)
+![Flujo PoC ETL en 3 pasos](./demo_etl_poc.gif)
 
 Aplicación web **100% estática** (sin backend, sin base de datos, sin build step y sin CDNs externos) que demuestra un flujo realista de Ingeniería de Datos en 3 etapas:
 
